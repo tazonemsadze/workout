@@ -1,0 +1,11 @@
+name: Hello
+on: push
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
+  mac:
+    runs-on: macos-15
+    steps:
+      - run: sw_vers
