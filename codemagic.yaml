@@ -1,0 +1,29 @@
+# Backup build route on Codemagic's free tier. Same steps as the GitHub workflow.
+workflows:
+  unsigned-ipa:
+    name: Build IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: Generate Xcode project
+        script: brew install xcodegen && xcodegen generate
+      - name: Build (unsigned)
+        script: |
+          xcodebuild -project Workout.xcodeproj -scheme Workout -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Embed entitlements and package
+        script: |
+          APP=build/Build/Products/Release-iphoneos/Workout.app
+          codesign -f -s - --entitlements Widget/WorkoutWidget.entitlements "$APP/PlugIns/WorkoutWidget.appex"
+          codesign -f -s - --entitlements App/Workout.entitlements "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry Workout.ipa Payload
+    artifacts:
+      - Workout.ipa
